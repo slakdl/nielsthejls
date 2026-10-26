@@ -1,87 +1,102 @@
 ---
-import "@fontsource/ibm-plex-mono/500.css";
 import { getCollection } from "astro:content";
-import { getImage, Image } from "astro:assets";
+import { getImage } from "astro:assets";
 import portrait from "../assets/portrait.jpg";
-import passport from "../assets/passport.jpg";
 
-// Projects live in src/content/projects. The rest of the site's copy is here.
+// The portfolio as an encyclopedia article. Projects still come from src/content/projects;
+// the rest of the copy is here, and every fact in it comes from the old site.
 const CONTACT = "niels.thejls@gmail.com";
-// the contact sheet that slides up from the footer
+const DANDAD = "https://www.dandad.org/work/new-blood-archive/the-green-hand";
 const SOCIALS = [
   { label: "LinkedIn", href: "https://www.linkedin.com/in/niels-thejls-30a0a0207/", text: "Niels Thejls" },
   { label: "Instagram", href: "https://www.instagram.com/niels.thejls/", text: "@niels.thejls" },
 ];
-const FILLERS = 24; // grey squares that pad out the line until there's more work
 const SITES = ["lookagainhotspots.com", "koben.studio", "ihatebugs.nielsthejls.com", "camera.nielsthejls.com", "kristinesokolowski.com"];
-const CV = {
-  Experience: [
-    ["Spring/Summer", "Junior Designer", "2026 –"],
-    ["Re-Public", "Internship", "2026"],
-    ["Stupid Studio", "Freelance", "2025 –"],
-    ["Stupid Studio", "Internship", "2024–25"],
-    ["Dwarf", "Internship", "2022"],
-  ],
-  Education: [
-    ["Toronto Metropolitan University", "Scholarship, Digital Publishing", "2025"],
-    ["Danmarks Medie- og Journalisthøjskole", "BA, Interactive Design", "2022–25"],
-    ["Københavns Erhvervsakademi", "AP, Entrepreneurship & Design", "2020–22"],
-    ["Fontys Academy for Creative Industries", "Minor, Transmedia Design", "2021"],
-  ],
-  Recognition: [
-    ['<a href="https://www.dandad.org/work/new-blood-archive/the-green-hand" target="_blank" rel="noopener">The Green Hand<span class="arr"> ↗</span></a>', "Graphite Pencil, D&AD New Blood", ""],
-  ],
-};
+const EXPERIENCE = [
+  ["2026–present", "Junior Designer", "Spring/Summer"],
+  ["2026", "Internship", "Re-Public"],
+  ["2025–present", "Freelance", "Stupid Studio"],
+  ["2024–25", "Internship", "Stupid Studio"],
+  ["2022", "Internship", "Dwarf"],
+];
+const EDUCATION = [
+  ["2025", "Scholarship, Digital Publishing", "Toronto Metropolitan University"],
+  ["2022–25", "BA, Interactive Design", "Danmarks Medie- og Journalisthøjskole"],
+  ["2021", "Minor, Transmedia Design", "Fontys Academy for Creative Industries"],
+  ["2020–22", "AP, Entrepreneurship & Design", "Københavns Erhvervsakademi"],
+];
 
-// Each image is built twice: a small one for the line, and a full one the
-// script swaps in only when that image comes into focus.
-async function sizes(src: ImageMetadata) {
-  const [thumb, full] = await Promise.all([
-    getImage({ src, width: Math.min(540, src.width), format: "webp", quality: 78 }),
-    getImage({ src, width: Math.min(1400, src.width), format: "webp", quality: 82 }),
-  ]);
-  return { thumb: thumb.src, full: full.src, w: src.width, h: src.height };
-}
 const projects = (await getCollection("projects")).sort((a, b) => a.id.localeCompare(b.id));
-// videos live in their project's folder too: Vite gives each one an address (fingerprinted in the
-// build, so a replaced video is never served stale)
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// videos sit in their project's folder, like the images; Vite gives each one an address
 const VIDEO_FILES = import.meta.glob("../content/projects/*/*.{mp4,webm,mov}", { eager: true, query: "?url", import: "default" });
-function videoUrl(folder: string, v: string) {
+const videoUrl = (folder: string, v: string) => {
   const url = VIDEO_FILES[`../content/projects/${folder}/${v.replace(/^\.\//, "")}`];
   if (!url) throw new Error(`video not found: ${folder}/${v}`);
   return url as string;
-}
-// a video entry is its poster frame's sizes plus the video's address; a live piece only needs its shape
-const LIVE_ASPECT = { spider: [16, 10] }; // the spider's page is 1440×900
-const media = (folder: string) => async (m: ImageMetadata | { video: string; poster: ImageMetadata } | { live: "spider" }) =>
-  "live" in m ? { live: m.live, w: LIVE_ASPECT[m.live][0], h: LIVE_ASPECT[m.live][1] }
-  : "video" in m ? { ...(await sizes(m.poster)), video: videoUrl(folder, m.video) } : sizes(m);
+};
+const thumb = async (src: ImageMetadata, width: number) => {
+  const img = await getImage({ src, width: Math.min(width, src.width), format: "webp", quality: 80 });
+  return { src: img.src, w: img.options.width as number, h: img.options.height as number };
+};
+
+// References are numbered in the order the lead cites them, then the projects' links
+const REFS: { url: string; title: string }[] = [];
+const ref = (url: string, title: string) => {
+  if (!REFS.some((r) => r.url === url)) REFS.push({ url, title });
+  return REFS.findIndex((r) => r.url === url) + 1;
+};
+const L = {
+  dzidra: ref("https://dzidra.dk/", "Dzidra"),
+  hotspots: ref("https://lookagainhotspots.com/", "Biodiversity Hotspots"),
+  tomato: ref("https://savethetomato.ikeafoundation.org/ja", "Save the Tomato"),
+  dandad: ref(DANDAD, "The Green Hand"),
+};
+
 const WORK = await Promise.all(
   projects.map(async ({ data, filePath }) => {
     const folder = filePath!.split("/").at(-2)!;
+    // the cover first, then the rest; a live piece has no picture to show
+    const media = [
+      { img: data.cover, video: data.coverVideo },
+      ...data.images.flatMap((m) => ("live" in m ? [] : "video" in m ? [{ img: m.poster, video: m.video }] : [{ img: m, video: undefined }])),
+    ];
     return {
-    title: data.title,
-    note: data.note,
-    year: data.year,
-    role: data.role,
-    description: data.description,
-    studio: data.studio,
-    links: [data.link ?? []].flat(),
-    ...(await sizes(data.cover)),
-    live: data.coverLive,
-    video: data.coverVideo && videoUrl(folder, data.coverVideo),
-    images: [
-      ...(await Promise.all(data.images.map(media(folder)))),
-      ...Array.from({ length: data.placeholders }, () => ({ w: 4, h: 5 })),
-    ],
+      ...data,
+      id: slug(data.title),
+      links: [data.link ?? []].flat().map((url) => ({ n: ref(url, data.title) })),
+      gallery: await Promise.all(
+        media.map(async (m) => ({ ...(await thumb(m.img, 400)), full: (await thumb(m.img, 1600)).src, video: m.video && videoUrl(folder, m.video) })),
+      ),
     };
   }),
 );
-// loose images on the line after the work: they come into focus, but don't open
-const IMAGES = await Promise.all(
-  [{ src: passport, title: "Passport", note: "Scan", year: 2026 }].map(async ({ src, ...d }) => ({ ...d, ...(await sizes(src)) })),
-);
-const data = JSON.stringify({ WORK, IMAGES, FILLERS, SITES, CV, CONTACT }).replace(/</g, "\\u003c");
+
+const portraitImg = await thumb(portrait, 440);
+
+// work made for someone else vs. work made on its own
+const CLIENT_WORK = ["dzidra", "biodiversity-hotspots", "ikea-foundation"];
+const GROUPS = [
+  { id: "selected-clients", title: "Selected clients", items: WORK.filter((w) => CLIENT_WORK.includes(w.id)) },
+  { id: "selected-works", title: "Selected works", items: WORK.filter((w) => !CLIENT_WORK.includes(w.id)) },
+];
+
+const TOC = [
+  { id: "career", title: "Career" },
+  { id: "education", title: "Education" },
+  ...GROUPS.map((g) => ({ id: g.id, title: g.title, sub: g.items.map((w) => ({ id: w.id, title: w.title })) })),
+  { id: "recognition", title: "Recognition" },
+  { id: "websites", title: "Websites" },
+  { id: "references", title: "References" },
+  { id: "external-links", title: "External links" },
+];
+
+const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+const when = new Date();
+const EDITED = `${when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}, at ${when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} (UTC)`;
+// the one joke that lives in the copy: Dzidra's own claim, tagged the way an article would
+const tagged = (s: string) => s.replace("superior taste in music", (m) => `${m}<sup class="cn">[citation needed]</sup>`);
 ---
 
 <!doctype html>
@@ -90,235 +105,272 @@ const data = JSON.stringify({ WORK, IMAGES, FILLERS, SITES, CV, CONTACT }).repla
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Niels Thejls</title>
-<meta name="description" content="Niels Thejls — designer. Work, index and bio.">
-<!-- mirrored N, traced from IBM Plex Mono Bold so it sits with the type -->
+<meta name="description" content="Niels Thejls — designer. The portfolio, as an encyclopedia article.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" as="image" href={WORK[0]?.thumb} fetchpriority="high">
-<script is:inline>try { if (localStorage.theme === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
 </head>
 <body>
 
+<div class="layout">
+  <aside class="side">
+    <a class="logo" href="#top" aria-label="Niels Thejls"><img src="/favicon.svg" alt="" width="80" height="80"></a>
+    <nav aria-label="Navigation">
+      <h2>Navigation</h2>
+      <ul>
+        <li><a href="#top">Main page</a></li>
+        <li><a href="#toc">Contents</a></li>
+        <li><a href="#selected-clients">Selected clients</a></li>
+        <li><a href="#selected-works">Selected works</a></li>
+        <li><a href="#websites">Websites</a></li>
+        <li><a href={`mailto:${CONTACT}`}>Contact page</a></li>
+      </ul>
+    </nav>
+  </aside>
 
-<header class="bar">
-  <button class="burger" id="burger" aria-expanded="false" aria-controls="menu">(Menu)</button> <!-- phones only -->
-  <!-- on a phone this is the menu; elsewhere it isn't a box at all, its children sit on the bar's columns -->
-  <div class="menu" id="menu">
-    <nav><a href="#work">Work</a><a href="#bio">Bio</a><a href="#index">Index</a><a class="mcontact" href="#contact">Contact</a></nav>
-    <span class="tools"><button id="theme">(Light)</button></span>
-  </div>
-  <span id="count">(01)</span>
-  <span class="name" id="name" hidden>Niels Thejls</span> <!-- Bio page only -->
-  <!-- the portrait sits under the name, on the Bio page only -->
-  <figure class="portrait" id="portrait" hidden>
-    <Image src={portrait} alt="Niels Thejls" widths={[120, 240, 360]} sizes="108px" format="webp" quality={82} />
-    <canvas aria-hidden="true"></canvas>
-  </figure>
-</header>
-
-<main>
-  <section class="work" id="work" aria-label="Work"></section>
-
-  <section class="page" id="index" hidden aria-label="Index">
-    <ul class="rows" id="rows"></ul>
-  </section>
-
-  <section class="page" id="bio" hidden aria-label="Bio">
-    <div class="bio-head">
-      <p>Computational expressionist and<br>designer working across identity,<br>interaction and print.</p>
-      <p>Currently Junior Designer at Spring/Summer.</p>
+  <div class="main">
+    <div class="tabs">
+      <span class="on">Article</span><a href={`mailto:${CONTACT}`}>Talk</a>
+      <span class="gap"></span>
+      <span class="on">Read</span>
     </div>
-    <ul class="rows" id="cv"></ul>
-  </section>
 
-  <!-- the phone menu's Contact; elsewhere Contact is the sheet that slides up from the footer -->
-  <section class="page" id="contact" hidden aria-label="Contact">
-    <ul class="rows">
-      <li><span><i>(01)</i>Mail</span><a href={`mailto:${CONTACT}`}>{CONTACT}</a></li>
-      {SOCIALS.map((s, i) => (
-        <li><span><i>({String(i + 2).padStart(2, "0")})</i>{s.label}</span><a href={s.href} target="_blank" rel="noopener">{s.text}<span class="arr"> ↗</span></a></li>
+    <article class="content" id="top">
+      <h1>Niels Thejls</h1>
+      <p class="tagline">From Niels Thejls, the free portfolio</p>
+      <p class="hatnote">This article is about the designer. For the navigation that grows legs, see <a href="#spider-navigation">Spider Navigation</a>.</p>
+
+      <table class="infobox">
+        <caption>Niels Thejls</caption>
+        <tr><td colspan="2" class="pic"><img src={portraitImg.src} width={portraitImg.w} height={portraitImg.h} alt="Niels Thejls"></td></tr>
+        <tr><th>Born</th><td>1997</td></tr>
+        <tr><th>Occupation</th><td>Designer</td></tr>
+        <tr><th>Employer</th><td>Spring/Summer (2026–present)</td></tr>
+        <tr><th>Education</th><td>Danmarks Medie- og Journalisthøjskole (BA)<br>Københavns Erhvervsakademi (AP)</td></tr>
+        <tr><th>Awards</th><td>Graphite Pencil, D&amp;AD New Blood Awards</td></tr>
+        <tr><th>Website</th><td><a href="https://nielsthejls.com">nielsthejls.com</a></td></tr>
+      </table>
+
+      <p><b>Niels Thejls</b> (born 1997) is a computational expressionist and designer working across identity, interaction and print. Since 2026 Thejls has been a junior designer at Spring/Summer, a Copenhagen digital studio.</p>
+      <p>Selected projects include the website for Dzidra, a café on Nørrebro;<sup class="cite" id={`cite-${L.dzidra}`}><a href={`#ref-${L.dzidra}`}>[{L.dzidra}]</a></sup> the campaign site for the Hempel Foundation's Biodiversity Hotspots;<sup class="cite" id={`cite-${L.hotspots}`}><a href={`#ref-${L.hotspots}`}>[{L.hotspots}]</a></sup> and Save the Tomato, a 2026 campaign site and game for the IKEA Foundation.<sup class="cite" id={`cite-${L.tomato}`}><a href={`#ref-${L.tomato}`}>[{L.tomato}]</a></sup> Thejls received a Graphite Pencil at the D&amp;AD New Blood Awards for <i>The Green Hand</i>.<sup class="cite" id={`cite-${L.dandad}`}><a href={`#ref-${L.dandad}`}>[{L.dandad}]</a></sup></p>
+
+      <nav class="toc" id="toc" aria-label="Contents">
+        <b>Contents</b>
+        <ol>
+          {TOC.map((s, i) => (
+            <li>
+              <a href={`#${s.id}`}><span>{i + 1}</span> {s.title}</a>
+              {s.sub && (
+                <ol>
+                  {s.sub.map((p, j) => <li><a href={`#${p.id}`}><span>{i + 1}.{j + 1}</span> {p.title}</a></li>)}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <h2 id="career">Career</h2>
+      <ul>
+        {EXPERIENCE.map(([years, role, org]) => <li><b>{years}:</b> {role}, {org}</li>)}
+      </ul>
+
+      <h2 id="education">Education</h2>
+      <ul>
+        {EDUCATION.map(([years, role, org]) => <li><b>{years}:</b> {role}, {org}</li>)}
+      </ul>
+
+      {GROUPS.map((g) => (
+        <Fragment>
+        <h2 id={g.id}>{g.title}</h2>
+        {g.items.map((w) => (
+        <section>
+          <h3 id={w.id}>{w.title}</h3>
+          <p class="meta"><i>{w.note}, {w.year}.</i>{w.role && ` Role: ${w.role.join(", ")}.`}{w.studio && ` Made at ${w.studio}.`}{!w.description && w.links.map(({ n }) => <sup class="cite"><a href={`#ref-${n}`}>[{n}]</a></sup>)}</p>
+          {w.description && (
+            <p>
+              <Fragment set:html={tagged(w.description)} />
+              {w.links.map(({ n }) => <sup class="cite"><a href={`#ref-${n}`}>[{n}]</a></sup>)}
+            </p>
+          )}
+          <ul class="gallery">
+            {w.gallery.map((g) => (
+              <li tabindex="0" role="button" aria-label={`Enlarge: ${w.title}`} data-full={g.full} data-video={g.video} data-cap={`${w.title} · ${w.note}, ${w.year}`}>
+                {g.video
+                  ? <video src={g.video} poster={g.src} autoplay muted loop playsinline width={g.w} height={g.h}></video>
+                  : <img src={g.src} width={g.w} height={g.h} alt={w.title} loading="lazy">}
+              </li>
+            ))}
+          </ul>
+        </section>
+        ))}
+        </Fragment>
       ))}
-    </ul>
-  </section>
-</main>
 
-<div class="cap" id="cap" aria-live="polite"></div>
-<div class="cap desc" id="desc"></div>
-<footer class="bar foot"><span class="note" id="note"></span><a class="contact" id="contact-btn" href={`mailto:${CONTACT}`} aria-controls="sheet" aria-expanded="false">Contact</a></footer>
-<aside class="sheet" id="sheet" role="dialog" aria-label="Contact" inert>
-  <span class="title">Contact</span>
-  <a class="ct" href={`mailto:${CONTACT}`}><span class="k">Mail</span><span class="v">{CONTACT}</span></a>
-  {SOCIALS.map((s) => (
-    <a class="ct" href={s.href} target="_blank" rel="noopener"><span class="k">{s.label}</span><span class="v">{s.text}<span class="arr"> ↗</span></span></a>
-  ))}
-  <button class="close" id="sheet-close">(Close)</button>
-</aside>
-<canvas id="ascii" aria-hidden="true"></canvas>
+      <h2 id="recognition">Recognition</h2>
+      <ul>
+        <li><b>Graphite Pencil</b>, D&amp;AD New Blood Awards, for <a href={DANDAD} target="_blank" rel="noopener"><i>The Green Hand</i></a>.<sup class="cite"><a href={`#ref-${L.dandad}`}>[{L.dandad}]</a></sup></li>
+      </ul>
 
-<script is:inline type="application/json" id="data" set:html={data}></script>
-<script>import "../scripts/site.js";</script>
+      <h2 id="websites">Websites</h2>
+      <ul>
+        {SITES.map((s) => <li><a href={`https://${s}`} target="_blank" rel="noopener">{s}</a></li>)}
+      </ul>
+
+      <h2 id="references">References</h2>
+      <ol class="refs">
+        {REFS.map((r, i) => (
+          <li id={`ref-${i + 1}`}>
+            <a href={`#cite-${i + 1}`}>^</a> “<a href={r.url} target="_blank" rel="noopener">{r.title}</a>”. <i>{host(r.url)}</i>.
+          </li>
+        ))}
+      </ol>
+
+      <h2 id="external-links">External links</h2>
+      <ul>
+        <li>Mail: <a href={`mailto:${CONTACT}`}>{CONTACT}</a></li>
+        {SOCIALS.map((s) => <li>{s.label}: <a href={s.href} target="_blank" rel="noopener">{s.text}</a></li>)}
+      </ul>
+
+      <p class="cats"><b>Categories:</b> 1997 births · Living people · Designers</p>
+      <p class="edited">This page was last edited on {EDITED}.</p>
+    </article>
+  </div>
+</div>
+
+<!-- the big viewer: every picture and video in the galleries, one after the other -->
+<dialog id="viewer" aria-label="Media viewer">
+  <button class="vclose" aria-label="Close">×</button>
+  <button class="vnav prev" aria-label="Previous">‹</button>
+  <div class="stage"></div>
+  <button class="vnav next" aria-label="Next">›</button>
+  <p class="vcap"></p>
+</dialog>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>("#viewer")!;
+  const stage = viewer.querySelector(".stage")!;
+  const cap = viewer.querySelector(".vcap")!;
+  const items = [...document.querySelectorAll<HTMLElement>(".gallery li")];
+  let at = 0;
+
+  function show(i: number) {
+    at = (i + items.length) % items.length;
+    const { full, video, cap: text } = items[at].dataset;
+    stage.innerHTML = "";
+    const el = document.createElement(video ? "video" : "img");
+    if (video) Object.assign(el, { src: video, poster: full, controls: true, autoplay: true, loop: true });
+    else Object.assign(el, { src: full, alt: text });
+    stage.append(el);
+    cap.textContent = text ?? "";
+  }
+  const open = (i: number) => { show(i); if (!viewer.open) viewer.showModal(); };
+
+  items.forEach((li, i) => {
+    li.addEventListener("click", () => open(i));
+    li.addEventListener("keydown", (e) => e.key === "Enter" && open(i));
+  });
+  viewer.querySelector(".prev")!.addEventListener("click", () => show(at - 1));
+  viewer.querySelector(".next")!.addEventListener("click", () => show(at + 1));
+  viewer.querySelector(".vclose")!.addEventListener("click", () => viewer.close());
+  // a click on the dark area (not the picture or the arrows) closes it
+  viewer.addEventListener("click", (e) => { if (e.target === viewer || e.target === stage) viewer.close(); });
+  viewer.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") show(at - 1);
+    if (e.key === "ArrowRight") show(at + 1);
+  });
+  viewer.addEventListener("close", () => (stage.innerHTML = "")); // stops a playing video
+</script>
+
 </body>
 </html>
 
 <style is:global>
-  /* ABC Walter Neue Mono (Dinamo) — trial file, local only: public/fonts/trial is gitignored.
-     Without it (e.g. on a fresh clone) the site falls back to IBM Plex Mono. */
-  @font-face {
-    font-family: "ABC Walter Neue Mono";
-    src: url("/fonts/trial/ABCWalterNeueMonoTrial-Medium.otf") format("opentype");
-    font-weight: 500;
-    font-display: swap;
-  }
-  /* Source Serif 4 Medium, latin subset, self-hosted. SIL Open Font License (OFL.txt beside it): free to publish */
-  @font-face {
-    font-family: "Source Serif 4";
-    src: url("/fonts/source-serif-4/SourceSerif4-Medium-latin.woff2") format("woff2");
-    font-weight: 500;
-    font-display: swap;
-  }
   :root {
-    --paper: #1b1b1a;
-    --ink: #ffffff;
-    --mute: #7d7c77;
-    --pad: 12px;
-    --gap: 10px;
+    --link: #0645ad;
+    --rule: #a2a9b1;
+    --panel: #f8f9fa;
+    --muted: #54595d;
   }
-  :root[data-theme="light"] { --paper: #f4f3ee; --ink: #161616; --mute: #8a8984; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
-    background: var(--paper);
-    color: var(--ink);
-    /* trial: serif. Earlier:
-       mono     font: 500 10px/1.25 "ABC Walter Neue Mono", "IBM Plex Mono", ui-monospace, monospace;
-       grotesk  font: 500 10px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif;
-       times    font: 500 10px/1.25 "Times New Roman", Times, serif; */
-    font: 500 10px/1.25 "Source Serif 4", Georgia, serif;
-    font-variant-numeric: lining-nums tabular-nums; /* digits sit on the line and keep one width, so the number scramble stays steady */
-    text-transform: uppercase;
-    letter-spacing: .02em;
-    overflow: hidden;
-    -webkit-font-smoothing: antialiased;
-    transition: background-color .4s, color .4s;
+    margin: 0;
+    background: #f6f6f6;
+    color: #202122;
+    font: 14px/1.6 sans-serif;
   }
-  a, button { color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; cursor: pointer; text-decoration: none; }
-  a[aria-current="page"], button[aria-pressed="true"] { color: var(--mute); }
-  @media (hover: hover) { a:hover, button:hover { color: var(--mute); } } /* a tap would leave it grey */
-  :focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img, video { display: block; max-width: 100%; height: auto; }
 
-  /* four equal columns; everything starts on a column line */
-  .bar {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 2;
-    display: grid; grid-template-columns: repeat(4, 1fr); column-gap: var(--gap); align-items: start;
-    padding: var(--pad);
-  }
-  .bar nav, .bar .tools { display: flex; gap: 2.2em; }
-  .menu { display: contents; }
-  .burger, .mcontact { display: none; }
-  .bar nav, .bar #count, .bar .tools, .bar .name { grid-row: 1; }
-  .bar nav { grid-column: 1; }
-  .bar #count { grid-column: 2; }
-  .bar .tools { grid-column: 3; }
-  .bar .name { grid-column: 4; }
-  .bar.foot { top: auto; bottom: 0; align-items: end; }
-  .foot .note { grid-column: 2; display: flex; gap: 2.2em; color: var(--mute); }
-  .foot .contact { grid-column: 4; justify-self: end; }
-  @media (hover: none) { .foot .note { visibility: hidden; } } /* no keyboard on touch */
+  .layout { display: grid; grid-template-columns: 11em minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
 
-  /* contact sheet: inverted colours, same four columns, slides up over the footer */
-  .sheet {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
-    display: grid; grid-template-columns: repeat(4, 1fr); column-gap: var(--gap); align-items: start; align-content: start;
-    padding: var(--pad); background: var(--ink); color: var(--paper);
-    transform: translateY(101%); transition: transform .55s cubic-bezier(.2, .8, .2, 1), background-color .4s, color .4s;
-  }
-  .sheet.open { transform: none; }
-  .sheet .title { opacity: .55; }
-  .sheet .close { position: absolute; right: var(--pad); bottom: var(--pad); } /* exactly where Contact sits */
-  .sheet .ct .k { display: block; opacity: .55; margin-bottom: 2.4em; }
-  .sheet .ct .v { display: block; }
+  .side { padding: 1em 0 2em 1em; font-size: 12px; }
+  .side .logo { display: block; width: 80px; margin: 0 0 2em 1em; }
+  .side h2 { margin: 0 0 .5em; font: inherit; font-weight: normal; color: var(--muted); }
+  .side ul { margin: 0; padding: 0; list-style: none; }
+  .side li { padding: .25em 0; }
 
-  main { height: 100%; }
-  section[hidden] { display: none !important; }
+  .tabs { display: flex; gap: 1.2em; padding: .9em 1.4em 0; font-size: 13px; }
+  .tabs .on { color: #202122; border-bottom: 2px solid #202122; padding-bottom: .5em; }
+  .tabs a { padding-bottom: .5em; }
+  .tabs .gap { flex: 1; }
 
-  /* work: items are absolutely placed by the physics loop, transforms only */
-  .work { position: relative; height: 100%; overflow: hidden; touch-action: none; cursor: grab; user-select: none; transition: opacity .3s; }
-  .work.drag { cursor: grabbing; }
-  .item { position: absolute; left: 0; top: 0; height: var(--HB); transform-origin: 0 0; will-change: transform;
-    background: color-mix(in srgb, var(--ink) 13%, var(--paper)); transition: background-color .4s; }
-  .item.rel { z-index: 1; }
-  /* empty slots are the mirrored N (the favicon), drawn as a shape in the site's own grey so it
-     follows the theme toggle. */
-  .item.ph { background: var(--mute);
-    -webkit-mask: url("/favicon.svg") center / contain no-repeat; mask: url("/favicon.svg") center / contain no-repeat; }
-  .item img { display: block; height: 100%; width: auto; -webkit-user-drag: none; pointer-events: none; }
-  /* fixed height, so the number sits in the same place whatever the title's length: number + gap +
-     3 title lines + (Read more). A 4-line title would run into the 16px above the image. */
-  .cap { position: fixed; z-index: 1; width: 26ch; height: 9.9em; pointer-events: none; transform: translateY(-100%); }
-  .cap b { display: block; font-weight: inherit; margin-bottom: 2.4em; }
-  .flip { display: inline-block; transform: scaleX(-1); }
-  /* an open project's description and role, on column 3 beside the caption */
-  .cap.desc { width: 34ch; height: auto; transform: none; } /* hangs down from the caption's title line, not up from its base */
-  .cap.desc i { display: block; font-style: normal; margin-top: 1.25em; opacity: .55; }
-  .cap.desc .links { display: block; margin-top: 1.25em; } /* one link per line */
-  .cap.desc a { pointer-events: auto; white-space: nowrap; } /* an address never breaks, even past the column */
-  .cap.desc > :first-child { margin-top: 0; } /* a link or role on its own starts on the title line */
-  .item video { display: block; height: 100%; width: auto; pointer-events: none; }
-  .item canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
-  .item.media { background: none; } /* grey is for placeholders; a transparent thumbnail floats on the page */
-  /* Dzidra's off-white thumbnail vanishes into the light paper: a hairline keeps its edge. The item is drawn
-     at open size and scaled down, so 3px here is ~1px on the line */
-  :root[data-theme="light"] .item:has(> video[aria-label="Dzidra"]) { outline: 3px solid color-mix(in srgb, var(--ink) 14%, transparent); outline-offset: -3px; }
-  .cap .more { display: block; margin-top: 1.25em; pointer-events: auto; } /* the caption itself lets clicks through */
+  .content { background: #fff; border: 1px solid #c8ccd1; padding: 1.25em 1.5em 2em; min-height: 90vh; }
+  h1, h2 { font-family: "Linux Libertine", Georgia, Times, serif; font-weight: normal; border-bottom: 1px solid var(--rule); line-height: 1.3; }
+  h1 { font-size: 1.8em; margin: 0 0 .1em; }
+  h2 { font-size: 1.5em; margin: 1.4em 0 .6em; clear: both; }
+  h3 { font-size: 1.15em; margin: 1.2em 0 .4em; }
+  .tagline { margin: 0 0 1em; font-size: 12px; color: var(--muted); }
+  .hatnote { margin: 0 0 1em 1.6em; font-style: italic; }
+  p { margin: .5em 0; }
+  ul, ol { margin: .3em 0 .5em 1.6em; padding: 0; }
+  li { margin-bottom: .1em; }
 
-  /* index + bio: rows sit on columns 2–4 */
-  /* text pages scroll between the top bar and the footer, so nothing slides under the menu */
-  .page { height: calc(100% - 80px); position: relative; top: 40px; overflow-y: auto; padding: calc(18vh - 40px) var(--pad) 10vh; }
-  .rows, .bio-head { margin-left: calc((100% - 3 * var(--gap)) / 4 + var(--gap)); list-style: none; }
-  .rows li { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: var(--gap); padding: .7em 0; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
-  .rows li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
-  .rows li > :first-child i { font-style: normal; display: inline-block; width: 6ch; }
-  .rows h2 { font: inherit; color: var(--mute); padding: 3.5em 0 1em; }
-  .rows h2:first-child { padding-top: 0; }
-  .bio-head { margin-bottom: 4em; }
-  .bio-head p { max-width: 46ch; } /* letter-spacing makes a character ~3% wider than 1ch */
-  .bio-head p + p { margin-top: 1.25em; } /* one empty line between them */
-  /* portrait under the name in the top bar, about a line thumbnail wide */
-  .bar .portrait { grid-column: 4; grid-row: 2; width: 108px; margin: 2.4em 0 0; }
-  .bar .portrait { position: relative; }
-  .bar .portrait img { width: 100%; height: auto; display: block; }
-  /* the scroll-away dust; reaches 16px above the photo so digits can drift, but stop short of the name */
-  .bar .portrait canvas { position: absolute; left: 0; right: 0; bottom: 0; top: -16px; width: 100%; height: calc(100% + 16px); pointer-events: none; }
-  /* one full-screen canvas draws every letters → image reveal */
-  #ascii { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+  .cite, .cn { font-size: 75%; line-height: 0; }
+  .cn { color: var(--muted); white-space: nowrap; }
+  .meta { color: var(--muted); }
 
-  @media (max-width: 640px) {
-    .bar { grid-template-columns: 1fr 1fr; }
-    .bar .name { display: none; }
-    .bar nav a[href="#index"] { display: none; }
-    /* (Menu) top left opens Work, Bio, Contact and the theme over the page */
-    .burger { display: block; justify-self: start; grid-column: 1; grid-row: 1; position: relative; z-index: 1; }
-    .menu { display: none; position: fixed; inset: 0; background: var(--paper);
-      padding: calc(var(--pad) + 3.75em) var(--pad) var(--pad); flex-direction: column; align-items: flex-start; gap: 1.25em; }
-    .bar.menu-open .menu { display: flex; }
-    .bar nav { flex-direction: column; gap: 1.25em; }
-    .mcontact { display: inline; }
-    .foot { display: none; } /* Contact lives in the menu */
-    /* the column of images slides under the top bar, not under (Menu) */
-    .work { clip-path: inset(calc(2 * var(--pad) + 1.25em) 0 0 0); }
-    /* under the counter, and the bio starts below it */
-    .bar .portrait { grid-column: 2; grid-row: 2; }
-    #bio { padding-top: 180px; }
-    .sheet { grid-template-columns: 1fr 1fr; row-gap: 2.5em; }
-    .sheet .title { grid-column: 1 / -1; }
-    .rows, .bio-head { margin-left: 0; }
-    .rows li { grid-template-columns: 1fr auto; } /* the year column is as wide as its longest year */
-    .rows li > :nth-child(2) { display: none; }
-    .rows li > :last-child { text-align: right; white-space: nowrap; } /* "2024–25", "2026 –" stay on one line */
-    #contact .rows li { grid-template-columns: auto auto; justify-content: space-between; }
-    #contact .rows li > * { display: block; }
-    /* on the second column under the image; a long one scrolls instead of running off the screen */
-    .cap.desc { width: auto; right: var(--pad); bottom: var(--pad); overflow-y: auto; pointer-events: auto; }
-    .cap.desc:empty { display: none; } /* closed: don't block swipes on the line */
-    .cap b, .arr { display: none; } /* no project number over the caption, no ↗ after links */
+  .infobox { float: right; width: 22em; margin: .5em 0 1em 1.4em; padding: 3px; border: 1px solid var(--rule); background: var(--panel); border-collapse: collapse; font-size: 88%; line-height: 1.5; }
+  .infobox caption { padding: .4em; background: #cedff2; font-weight: bold; font-size: 115%; }
+  .infobox th { text-align: left; vertical-align: top; padding: .25em .6em .25em .4em; width: 7em; }
+  .infobox td { vertical-align: top; padding: .25em .4em; }
+  .infobox .pic { padding: .6em; }
+  .infobox .pic img { margin: 0 auto; width: 220px; }
+
+  .toc { display: inline-block; min-width: 14em; margin: .6em 0 1em; padding: 7px 14px 7px 10px; border: 1px solid var(--rule); background: var(--panel); font-size: 95%; }
+  .toc b { display: block; text-align: center; }
+  .toc ol { margin: .3em 0 0; list-style: none; }
+  .toc ol ol { margin-left: 1.6em; }
+  .toc li { margin: .1em 0; }
+  .toc span { color: #202122; }
+
+  .gallery { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: .8em 0 0; list-style: none; }
+  .gallery li { width: 200px; margin: 0; border: 1px solid #c8ccd1; background: var(--panel); padding: 3px; }
+  .gallery li { cursor: zoom-in; }
+  .gallery img, .gallery video { width: 100%; }
+
+  #viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(0, 0, 0, .94); color: #fff; }
+  #viewer[open] { display: flex; align-items: center; justify-content: center; }
+  #viewer .stage { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 3.5em 5em 5em; }
+  #viewer .stage img, #viewer .stage video { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+  #viewer button { position: absolute; background: none; border: 0; color: #fff; font: 40px/1 sans-serif; cursor: pointer; opacity: .75; padding: .3em .4em; }
+  #viewer button:hover { opacity: 1; }
+  .vclose { top: .1em; right: .2em; }
+  .vnav { top: 50%; transform: translateY(-50%); font-size: 64px !important; }
+  .vnav.prev { left: 0; }
+  .vnav.next { right: 0; }
+  .vcap { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 1em 1.5em; background: rgba(0, 0, 0, .6); font-size: 13px; }
+
+  .refs { font-size: 90%; }
+  .refs li:target { background: #eaf3ff; }
+  .cats { margin-top: 2em; padding: .4em .6em; border: 1px solid #c8ccd1; background: var(--panel); font-size: 90%; }
+  .edited { margin-top: 1.5em; font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 720px) {
+    .layout { display: block; }
+    .side { display: none; }
+    .tabs { padding-top: .6em; }
+    .content { padding: 1em; border-left: 0; border-right: 0; }
+    .infobox { float: none; width: 100%; margin: 1em 0; }
   }
 </style>

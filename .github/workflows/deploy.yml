@@ -3,7 +3,7 @@ name: Deploy
 
 on:
   push:
-    branches: [Version-2]
+    branches: [wikipedia]
   workflow_dispatch:
 
 permissions:
