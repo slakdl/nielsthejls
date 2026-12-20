@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niels Thejls · Board index</title>
+<link rel="icon" href="./favicon.svg">
+<style>
+/* old-school forum board, after the classic subsilver look */
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#000;font:10px/normal Verdana,Helvetica,Arial,sans-serif}
+a{color:#708090;text-decoration:none}
+a:hover{color:#004768;text-decoration:underline}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+
+/* banner */
+.headerbar{background:#dde2ea;border-bottom:1px solid #6f8fb3;padding:5px 38px}
+.logo{display:block;width:min(700px,100%);height:50px;position:relative;overflow:hidden;
+  background:linear-gradient(90deg,#6c7d93 0%,#8494a8 45%,#a3b0bf 75%,#8696aa 100%);
+  box-shadow:inset 0 0 18px rgba(0,0,0,.25)}
+.logo::before{content:"";position:absolute;left:0;right:0;top:27px;height:2px;background:linear-gradient(90deg,transparent,#fff 15%,#fff 85%,transparent);opacity:.85}
+.logo span{position:absolute;left:34%;top:0;font:italic 38px/48px "Snell Roundhand","Apple Chancery",cursive;color:#fff;
+  text-shadow:0 0 2px #556,1px 1px 0 #445;background:linear-gradient(90deg,transparent,#7d8da2 10%,#7d8da2 90%,transparent);padding:0 18px}
+.logo:hover{text-decoration:none}
+
+.wrap{padding:0 20px 20px}
+.toplinks{display:flex;justify-content:space-between;font-size:11px;padding:6px 8px}
+.toplinks a{margin-left:12px}
+.navbar{background:#ececec;border:1px solid #a9b8c2;padding:6px 7px;font:bold 11px "Trebuchet MS",Helvetica,Arial,sans-serif}
+.navbar a{color:#4c5d77}
+.now{text-align:right;font-size:11px;margin:8px 0 6px}
+
+/* category tables */
+.forabg{border:1px solid #a9b8c2;background:#ececec;margin-bottom:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 95px 95px 250px;align-items:stretch}
+.head{background:linear-gradient(#dfe6ee,#b9c6d3);color:#115098;font:bold 10px Verdana,Arial,sans-serif;border-bottom:1px solid #a9b8c2}
+.head>*{padding:8px 5px 6px;text-align:center}
+.head>:first-child{padding-left:64px}
+.item{border-top:1px solid #a9b8c2;color:#4c5d77}
+.item:first-of-type{border-top:0}
+.item:hover{background:#dee3e5}
+.item>*{padding:5px}
+.item>:not(:first-child){border-left:1px solid #a9b8c2;display:flex;flex-direction:column;justify-content:center}
+.num{align-items:center;font-size:12px;color:#333}
+.title{display:flex;gap:14px;align-items:flex-start}
+.icon{flex:none;width:27px;height:27px;margin:2px 0 2px 16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#f2f4f6 45%,#cfd6de 100%);border:1px solid #7d8a99;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3px #b4c0cc;display:grid;place-items:center;color:#59677a}
+.icon svg{width:13px;height:13px;display:block}
+.forumtitle{font:bold 12px "Trebuchet MS",Helvetica,Arial,sans-serif;color:#708090}
+.forumtitle:hover{text-decoration:underline;color:#004768}
+.desc{font-size:11px;color:#333;margin-top:2px}
+.last{align-items:center}
+.pill{position:relative;display:inline-grid;place-items:center;width:125px;height:27px;border-radius:44px;font:11px/1 Verdana,Arial,sans-serif;color:#e9e5f0;text-shadow:0 1px 1px rgba(76,42,131,.2);-webkit-font-smoothing:antialiased;white-space:nowrap;text-align:center;isolation:isolate;background:radial-gradient(83.33% 83.33% at 50% 83.33%,#cdb2f9 0,#997acc 53.33%,#7351ab 100%);box-shadow:0 4px 8px rgba(71,30,137,.5);transition:filter .15s,transform .15s}
+.pill::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 2px rgba(246,240,255,.6),inset 0 -2px 5px rgba(63,39,103,.3),inset 0 11px 8px rgba(63,39,103,.4);pointer-events:none;z-index:-1}
+.pill::after{content:"";position:absolute;top:2px;left:50%;width:calc(100% - 14px);height:7px;transform:translateX(-50%);border-radius:27px;background:linear-gradient(180deg,rgba(241,233,255,.639),rgba(241,233,255,0));mix-blend-mode:hard-light;pointer-events:none;z-index:-1}
+.pill:hover{color:#fff;text-decoration:none;filter:brightness(1.08)}
+.pill:active{transform:translateY(1px)}
+
+/* statistics block */
+.stats{border:1px solid #a9b8c2;background:#ececec;margin:4px 0}
+.stats .head{display:block;text-align:center;text-transform:uppercase;font-size:11px;padding:9px}
+.stats section{padding:8px 10px 4px}
+.stats h3{margin:12px 0 6px;font:bold 11px Arial,Helvetica,sans-serif;color:#115098;text-transform:uppercase;border-bottom:1px solid #ccc;padding-bottom:2px}
+.stats p,.stats ul{font-size:11px;margin:0 0 6px;line-height:1.35;padding:0;list-style:none}
+.stats li{display:inline}
+.stats li+li::before{content:" • "}
+
+.foot{margin-top:4px}
+.foot .navbar{display:flex;justify-content:space-between;font-weight:normal;font-family:Verdana,Arial,sans-serif}
+.copyright{text-align:center;color:#555;font-size:10px;padding:6px}
+
+/* media viewer */
+#viewer{border:1px solid #a9b8c2;padding:0;background:#ececec;max-width:min(92vw,1100px);max-height:92vh}
+#viewer::backdrop{background:rgba(40,49,63,.6)}
+#viewer .vbar{display:flex;justify-content:space-between;gap:20px;background:linear-gradient(#dfe6ee,#b9c6d3);color:#115098;font:bold 11px Verdana,sans-serif;padding:7px 10px;border-bottom:1px solid #a9b8c2;align-items:center}
+#viewer .stage{padding:10px;background:#fff;display:grid;place-items:center}
+#viewer .stage img,#viewer .stage video{display:block;max-width:100%;max-height:calc(92vh - 70px);width:auto;height:auto}
+
+@media (width<760px){
+  .wrap{padding:0 6px 10px}.headerbar{padding:5px 6px}
+  .row{grid-template-columns:minmax(0,1fr) 140px}
+  .row>:nth-child(2),.row>:nth-child(3){display:none}
+  .head>:first-child{padding-left:5px}
+  .logo span{left:8%;font-size:30px}
+}
+</style>
+</head>
+<body>
+
+<header class="headerbar"><a class="logo" href="#top" aria-label="Niels Thejls, board index"><span>nielsthejls.com</span></a></header>
+
+<div class="wrap" id="top">
+  <nav class="toplinks">
+    <span><a href="#about">? About</a></span>
+    <span><a href="mailto:niels.thejls@gmail.com">✉ Mail</a><a href="https://www.instagram.com/niels.thejls/" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/in/niels-thejls-30a0a0207/" target="_blank" rel="noopener">LinkedIn</a></span>
+  </nav>
+  <div class="navbar"><a href="#top">⌂ Board index</a></div>
+  <p class="now">It is currently <span id="now"></span></p>
+
+  <main id="boards"></main>
+
+  <div class="stats" id="about">
+    <div class="head">Statistics</div>
+    <section>
+      <h3>Who is online</h3>
+      <p>Niels Thejls, visual designer in Copenhagen. Design, interaction and computational expression. Currently at <a href="https://springsummer.dk" target="_blank" rel="noopener">Spring/Summer</a>, a Copenhagen digital studio.</p>
+      <h3>Experience</h3>
+      <ul><li>Spring/Summer, <i>Internship</i>, 2026 – Present</li><li>Re-Public, <i>Internship</i>, 2026</li><li>Stupid Studio, <i>Freelance</i>, 2025</li><li>Stupid Studio, <i>Internship</i>, 2024 – 2025</li><li>Dwarf, <i>Internship</i>, 2022</li></ul>
+      <h3>Education</h3>
+      <ul><li>Toronto Metropolitan University, <i>Scholarship, Digital Publishing</i>, 2025</li><li>Danmarks Medie- og Journalisthøjskole, <i>Bachelor Degree, Interactive Design</i>, 2022 – 2025</li><li>Københavns Erhvervsakademi, <i>Academy Degree, Entrepreneurship &amp; Design</i>, 2020 – 2022</li><li>Fontys Academy for Creative Industries, <i>Minor, Transmedia Design</i>, 2021</li></ul>
+      <h3>Selected clients</h3>
+      <ul><li>Dzidra</li><li>NORR11</li><li>Milla</li><li>Hempel Foundation</li><li>IKEA Foundation</li><li>LEGO</li><li>Dansk Kvindesamfund</li><li>Vandalorum</li></ul>
+      <h3>Statistics</h3>
+      <p id="count"></p>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <div class="navbar"><a href="#top">⌂ Board index</a><span><a href="mailto:niels.thejls@gmail.com">✉ Contact</a> · All times are UTC+01:00</span></div>
+    <p class="copyright">Board by Niels Thejls, 2026</p>
+  </footer>
+</div>
+
+<dialog id="viewer" aria-label="Media viewer"><div class="vbar"><span class="vcap"></span><button class="vclose pill">Close</button></div><div class="stage"></div></dialog>
+
+<script>
+// Edit the boards here: newest first. full = large image (or video poster), video = mp4.
+const A = "./_astro/";
+const boards = [
+  { name: "Explorations", rows: [
+    { title: "Meeting room", desc: "Photo", year: 2026, full: "ghost-room.webp" },
+    { title: "Urinals", desc: "Photo", year: 2026, full: "urinals.webp" },
+    { title: "NT monogram", desc: "Lettering", year: 2026, full: "nt-monogram.webp" },
+    { title: "Calculator desk hearts", desc: "Video", year: 2026, full: "calculator-poster.webp", video: "calculator-desk-hearts.mp4" },
+  ]},
+  { name: "Dzidra", rows: [
+    { title: "Custom music API widget", desc: "Widget", year: 2026, full: "music-poster.BTJSZmAN_2ke69y.webp", video: "music.Bu3jsmHH.mp4" },
+    { title: "Website & design", desc: "Website", year: 2026, full: "walk-poster.B_iu0g2a_Z1sdWcm.webp", video: "walk.CBed5j1L.mp4" },
+    { title: "Logo animation", desc: "Motion", year: 2026, full: "logo-poster.log5gIy7_ZdcR0k.webp", video: "logo.Dh3qBCz7.mp4" },
+    { title: "Animation", desc: "Motion", year: 2026, full: "flower-poster.eDA4c4x7_Z2pz7N6.webp", video: "flower.DVTnofZ9.mp4" },
+  ]},
+];
+const sites = ["dzidra.dk", "lookagainhotspots.com", "koben.studio", "ihatebugs.nielsthejls.com", "camera.nielsthejls.com", "kristinesokolowski.com", "nielsthejls.com"];
+
+// row icons: forum-style glyphs per format
+const svg = d => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  image: svg(`<rect x="2.5" y="3" width="11" height="10" rx=".5"/><path d="M2.5 11l3.5-3.5 3 3 2-2 2.5 2.5"/><circle cx="10.5" cy="6" r="1"/>`),
+  video: svg(`<path d="M5 3.5v9l7-4.5z" fill="currentColor" stroke="none"/>`),
+  site: svg(`<circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c-2 2-2 9 0 11M8 2.5c2 2 2 9 0 11"/>`),
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const all = boards.flatMap(b => b.rows.map(r => ({ ...r, board: b.name })));
+const head = (a, b, c, d) => `<div class="row head"><div>${a}</div><div>${b}</div><div>${c}</div><div>${d}</div></div>`;
+
+document.getElementById("boards").innerHTML =
+  boards.map(b => `<section class="forabg">${head(esc(b.name), "Format", "Year", "Open")}${b.rows.map(r => {
+    const i = all.findIndex(x => x.title === r.title && x.board === b.name);
+    return `<div class="row item"><div class="title"><span class="icon">${r.video ? ICON.video : ICON.image}</span><div><button class="forumtitle" data-i="${i}">${esc(r.title)}</button><div class="desc">${esc(r.desc)}</div></div></div><div class="num">${r.video ? "Video" : "Image"}</div><div class="num">${r.year}</div><div class="last"><button class="pill" data-i="${i}">${r.video ? "Play" : "View"}</button></div></div>`;
+  }).join("")}</section>`).join("") +
+  `<section class="forabg">${head("Websites I made", "Format", "Status", "Open")}${sites.map(s =>
+    `<div class="row item"><div class="title"><span class="icon">${ICON.site}</span><div><a class="forumtitle" href="https://${s}" target="_blank" rel="noopener">${s}</a><div class="desc">Website</div></div></div><div class="num">Website</div><div class="num">Live</div><div class="last"><a class="pill" href="https://${s}" target="_blank" rel="noopener">Open website</a></div></div>`).join("")}</section>`;
+
+document.getElementById("count").innerHTML = `Pieces <b>${all.length}</b> • Boards <b>${boards.length + 1}</b> • Websites <b>${sites.length}</b> • Newest piece <a href="#top">${esc(all[0].title)}</a>`;
+document.getElementById("now").textContent = new Date().toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+// viewer: click a title to open the piece large; arrow keys step through
+const v = document.getElementById("viewer"), stage = v.querySelector(".stage"), cap = v.querySelector(".vcap");
+let cur = 0;
+function show(i) {
+  cur = (i + all.length) % all.length;
+  const r = all[cur];
+  stage.innerHTML = "";
+  const el = document.createElement(r.video ? "video" : "img");
+  if (r.video) Object.assign(el, { src: A + r.video, poster: r.full ? A + r.full : "", controls: true, autoplay: true, loop: true, playsInline: true });
+  else Object.assign(el, { src: A + r.full, alt: r.title });
+  stage.append(el);
+  cap.textContent = `${r.board} » ${r.title}, ${r.year}`;
+}
+document.querySelectorAll("[data-i]").forEach(b => b.addEventListener("click", () => { show(+b.dataset.i); v.showModal(); }));
+v.querySelector(".vclose").addEventListener("click", () => v.close());
+v.addEventListener("click", e => { if (e.target === v || e.target === stage) v.close(); });
+v.addEventListener("keydown", e => { if (e.key === "ArrowLeft") show(cur - 1); if (e.key === "ArrowRight") show(cur + 1); });
+v.addEventListener("close", () => stage.innerHTML = "");
+</script>
+</body>
+</html>
